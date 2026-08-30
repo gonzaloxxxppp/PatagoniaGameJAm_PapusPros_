@@ -247,6 +247,13 @@ function updateFishingGame() {
             fishingGame.score += 1;
             caughtFishCount += 1;
             fishingGame.holdStart = null;
+            
+            // Check if fish limit reached
+            if (fishingGame.fishLimit !== null && caughtFishCount >= fishingGame.fishLimit) {
+                finishFishingMiniGame();
+                return;
+            }
+            
             fishingGame.targetX = 30 + Math.random() * (PLAY_AREA_WIDTH - RIGHT_MARGIN - 120);
             fishingGame.targetWidth = 52 + Math.random() * 36;
             fishingGame.targetSpeed = 110 + Math.random() * 90;
@@ -262,7 +269,7 @@ function updateFishingGame() {
     updateOverlay();
 }
 
-function startFishingMiniGame(time = 15, reward = 10, pointsVariableId = null) {
+function startFishingMiniGame(time = 15, catchTime = null, fishLimit = null, pointsVariableId = null) {
     if (fishingGame && !fishingGame.closed) return;
 
     bindArrowControls();
@@ -270,13 +277,16 @@ function startFishingMiniGame(time = 15, reward = 10, pointsVariableId = null) {
     if (!overlay) return;
 
     const totalSeconds = Math.max(Number(time) || 8, 3);
-    const holdTimeSeconds = Math.min(Math.max(totalSeconds * 0.18, 1.1), 2.0);
-    const parsedReward = Number(reward) || 10;
+    const holdTimeSeconds = catchTime !== null && catchTime !== undefined && catchTime !== '' 
+        ? Math.max(Number(catchTime), 0.5) 
+        : Math.min(Math.max(totalSeconds * 0.18, 1.1), 2.0);
+    const fishesToFinish = fishLimit !== null && fishLimit !== undefined && fishLimit !== '' && fishLimit !== '0'
+        ? Number(fishLimit)
+        : null;
     const parsedPointsVariableId = pointsVariableId === undefined || pointsVariableId === null || pointsVariableId === ''
         ? null
         : Number(pointsVariableId);
 
-    fishingRewardPerFish = parsedReward;
     fishingRewardTargetVariableId = parsedPointsVariableId;
 
     fishingGame = {
@@ -291,9 +301,9 @@ function startFishingMiniGame(time = 15, reward = 10, pointsVariableId = null) {
         startedAt: Date.now(),
         totalTime: totalSeconds,
         pressTime: holdTimeSeconds * 1000,
-        reward: parsedReward,
         resultMessage: '',
-        pointsVariableId: parsedPointsVariableId
+        pointsVariableId: parsedPointsVariableId,
+        fishLimit: fishesToFinish
     };
 
     caughtFishCount = 0;
@@ -303,7 +313,7 @@ function startFishingMiniGame(time = 15, reward = 10, pointsVariableId = null) {
     if (fishingTick) clearInterval(fishingTick);
     fishingTick = setInterval(updateFishingGame, 16);
 
-    return parsedReward;
+    return 0;
 }
 
 function finishFishingMiniGame() {
@@ -315,15 +325,14 @@ function finishFishingMiniGame() {
         fishingTick = null;
     }
 
-    const totalReward = caughtFishCount * fishingRewardPerFish;
-    fishingGame.resultMessage = 'Tiempo finalizado • ' + caughtFishCount + ' peces capturados • +' + totalReward + ' recompensa';
+    fishingGame.resultMessage = 'Tiempo finalizado • ' + caughtFishCount + ' peces capturados';
     updateOverlay();
 
     setTimeout(() => {
         closeFishingMiniGame();
     }, 1500);
 
-    return totalReward;
+    return 0;
 }
 
 function closeFishingMiniGame() {
@@ -341,8 +350,8 @@ function closeFishingMiniGame() {
         fishingOverlay.root.parentNode.removeChild(fishingOverlay.root);
     }
 
-    const totalReward = caughtFishCount * fishingRewardPerFish;
-    const finalReward = Number(totalReward) || 0;
+    const fishLimit = fishingGame.fishLimit;
+    const finalReward = Number(caughtFishCount) || 0;
     const targetVariableId = fishingGame.pointsVariableId ?? fishingRewardTargetVariableId;
     fishingOverlay = null;
     fishingGame = null;
@@ -353,19 +362,36 @@ function closeFishingMiniGame() {
         globalThis.FishingMiniGameReward = finalReward;
     }
 
-    if (targetVariableId !== null && targetVariableId !== undefined && targetVariableId !== '') {
-        if (typeof Core !== 'undefined' && Core.Game && Core.Game.current && Core.Game.current.variables) {
-            const currentValue = Number(Core.Game.current.variables.get(targetVariableId)) || 0;
-            Core.Game.current.variables.set(targetVariableId, currentValue + finalReward);
+    // Set Peces (variable 0002) to the caught fish count
+    if (typeof Core !== 'undefined' && Core.Game && Core.Game.current && Core.Game.current.variables) {
+        Core.Game.current.variables.set(2, caughtFishCount);
+    }
+
+    // Calculate and set Afecto (variable 0003) based on caught fish count
+    if (typeof Core !== 'undefined' && Core.Game && Core.Game.current && Core.Game.current.variables) {
+        let afectoBonus = 0;
+        if (caughtFishCount >= 8) {
+            afectoBonus = 2;
+        } else if (caughtFishCount >= 3) {
+            afectoBonus = 1;
+        } else {
+            afectoBonus = 0;
         }
+        const currentAfecto = Number(Core.Game.current.variables.get(3)) || 0;
+        Core.Game.current.variables.set(3, currentAfecto + afectoBonus);
+    }
+
+    // Set finMiniJuego1 (variable 0006) to 1 when minigame finishes
+    if (typeof Core !== 'undefined' && Core.Game && Core.Game.current && Core.Game.current.variables) {
+        Core.Game.current.variables.set(6, 1);
     }
 
     fishingRewardTargetVariableId = null;
     return finalReward;
 }
 
-Manager.Plugins.registerCommand(pluginName, 'Open Fishing Minigame', (time, reward, pointsVariableId) => {
-    return startFishingMiniGame(time, reward, pointsVariableId);
+Manager.Plugins.registerCommand(pluginName, 'Open Fishing Minigame', (time, catchTime, fishLimit, pointsVariableId) => {
+    return startFishingMiniGame(time, catchTime, fishLimit, pointsVariableId);
 });
 
 Manager.Plugins.registerCommand(pluginName, 'Get Fishing Reward', (varID) => {

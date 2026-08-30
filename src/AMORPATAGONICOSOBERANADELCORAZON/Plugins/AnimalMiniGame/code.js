@@ -344,9 +344,10 @@ function closeAnimalMiniGame() {
         }
     }
 
-    // If player crashed, set finMiniJuego3 (variable 0004) to 1
+    // If player crashed, set final1 (variable 0005) to 1
     if (crashed) {
         if (typeof Core !== 'undefined' && Core.Game && Core.Game.current && Core.Game.current.variables) {
+            Core.Game.current.variables.set(5, 1);
             Core.Game.current.variables.set(4, 1);
         }
     }

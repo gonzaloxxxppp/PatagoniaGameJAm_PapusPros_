@@ -346,27 +346,33 @@ function closeTrashMiniGame() {
         trashOverlay.root.parentNode.removeChild(trashOverlay.root);
     }
 
-    const totalReward = caughtTrashCount * trashRewardPerItem;
-    const finalReward = Number(totalReward) || 0;
-    const targetVariableId = trashGame.pointsVariableId ?? trashRewardTargetVariableId;
     trashOverlay = null;
     trashGame = null;
 
     if (typeof globalThis !== 'undefined') {
         globalThis.TrashMiniGameCaughtTrash = caughtTrashCount;
         globalThis.TrashMiniGameScore = caughtTrashCount;
-        globalThis.TrashMiniGameReward = finalReward;
     }
 
-    if (targetVariableId !== null && targetVariableId !== undefined && targetVariableId !== '') {
-        if (typeof Core !== 'undefined' && Core.Game && Core.Game.current && Core.Game.current.variables) {
-            const currentValue = Number(Core.Game.current.variables.get(targetVariableId)) || 0;
-            Core.Game.current.variables.set(targetVariableId, currentValue + finalReward);
+    // Calculate and set Afecto (variable 0003) based on trash count with tiered system
+    if (typeof Core !== 'undefined' && Core.Game && Core.Game.current && Core.Game.current.variables) {
+        let afectoBonus = 0;
+        if (caughtTrashCount >= 40) {
+            afectoBonus = 3;
+        } else if (caughtTrashCount >= 20) {
+            afectoBonus = 2;
+        } else if (caughtTrashCount >= 10) {
+            afectoBonus = 1;
+        } else {
+            afectoBonus = 0;
         }
+        const currentAfecto = Number(Core.Game.current.variables.get(3)) || 0;
+        Core.Game.current.variables.set(3, currentAfecto + afectoBonus);
+        globalThis.TrashMiniGameReward = afectoBonus;
     }
 
     trashRewardTargetVariableId = null;
-    return finalReward;
+    return caughtTrashCount;
 }
 
 Manager.Plugins.registerCommand(pluginName, 'Open Trash Minigame', (time, rewardPerItem, pointsVariableId) => {
