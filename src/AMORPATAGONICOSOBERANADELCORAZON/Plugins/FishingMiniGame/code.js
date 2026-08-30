@@ -10,6 +10,22 @@ let caughtFishCount = 0;
 let fishingRewardPerFish = 10;
 let fishingRewardTargetVariableId = null;
 
+function getImagePath(filename) {
+    const urlParams = new URLSearchParams(window.location.search);
+    let projectPath = urlParams.get('project');
+    
+    if (projectPath) {
+        projectPath = projectPath.replace(/\\/g, '/');
+        if (projectPath.endsWith('/')) {
+            projectPath = projectPath.slice(0, -1);
+        }
+        const srcPath = projectPath.substring(0, projectPath.lastIndexOf('/'));
+        return 'file:///' + srcPath + '/assets/' + filename;
+    } else {
+        return '../assets/' + filename;
+    }
+}
+
 function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
 }
@@ -72,20 +88,21 @@ function ensureOverlay() {
     zone.style.position = 'relative';
     zone.style.width = '100%';
     zone.style.height = '170px';
-    zone.style.background = '#123b7a';
+    zone.style.backgroundImage = `url('${getImagePath('backgroundFishingMiniGame.jpg')}')`;
+    zone.style.backgroundSize = 'cover';
+    zone.style.backgroundPosition = 'center';
     zone.style.border = '2px solid rgba(255,255,255,0.25)';
     zone.style.borderRadius = '12px';
     zone.style.overflow = 'hidden';
 
-    const target = document.createElement('div');
+    const target = document.createElement('img');
+    target.src = getImagePath('fish.png');
     target.style.position = 'absolute';
     target.style.top = '85px';
     target.style.left = '120px';
-    target.style.width = '150px';
-    target.style.height = '52px';
-    target.style.background = '#4ade80';
-    target.style.border = '2px solid rgba(255,255,255,0.7)';
-    target.style.borderRadius = '8px';
+    target.style.width = '125px';
+    target.style.height = '75px';
+    target.style.objectFit = 'contain';
 
     const rod = document.createElement('div');
     rod.style.position = 'absolute';
@@ -192,7 +209,8 @@ function updateOverlay() {
     message.textContent = fishingGame.resultMessage || '';
 
     target.style.left = fishingGame.targetX + 'px';
-    target.style.width = fishingGame.targetWidth + 'px';
+    target.style.width = '120px';
+    target.style.height = '75px';
     rod.style.left = fishingGame.rodX + 'px';
 
     if (fishingGame.holdStart === null) {

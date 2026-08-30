@@ -11,6 +11,22 @@ let caughtTrashCount = 0;
 let trashRewardPerItem = 1; // Points to add to "Afecto" per item
 let trashRewardTargetVariableId = 3; // Variable 0003 "Afecto" (might be 3 or another ID)
 
+function getImagePath(filename) {
+    const urlParams = new URLSearchParams(window.location.search);
+    let projectPath = urlParams.get('project');
+    
+    if (projectPath) {
+        projectPath = projectPath.replace(/\\/g, '/');
+        if (projectPath.endsWith('/')) {
+            projectPath = projectPath.slice(0, -1);
+        }
+        const srcPath = projectPath.substring(0, projectPath.lastIndexOf('/'));
+        return 'file:///' + srcPath + '/assets/' + filename;
+    } else {
+        return '../assets/' + filename;
+    }
+}
+
 function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
 }
@@ -65,7 +81,9 @@ function ensureTrashOverlay() {
     gameZone.style.position = 'relative';
     gameZone.style.width = GAME_WIDTH + 'px';
     gameZone.style.height = GAME_HEIGHT + 'px';
-    gameZone.style.background = 'linear-gradient(180deg, #87ceeb 0%, #4fa3d1 100%)';
+    gameZone.style.backgroundImage = `url('${getImagePath('backgroundTrashMiniGame.jpg')}')`;
+    gameZone.style.backgroundSize = 'cover';
+    gameZone.style.backgroundPosition = 'center';
     gameZone.style.border = '2px solid rgba(255,255,255,0.25)';
     gameZone.style.borderRadius = '12px';
     gameZone.style.overflow = 'hidden';
@@ -84,37 +102,14 @@ function ensureTrashOverlay() {
     }
 
     // Player seal - positioned at the center of middle lane
-    const player = document.createElement('div');
+    const player = document.createElement('img');
+    player.src = getImagePath('foca.png');
     player.style.position = 'absolute';
     player.style.left = LANE_WIDTH + 'px';
     player.style.bottom = '20px';
-    player.style.width = '50px';
-    player.style.height = '40px';
-    player.style.background = '#8b5a8c';
-    player.style.borderRadius = '25px 25px 15px 15px';
-    player.style.border = '2px solid #6a4470';
-    player.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
-    
-    // Simple seal face (eyes)
-    const eye1 = document.createElement('div');
-    eye1.style.position = 'absolute';
-    eye1.style.top = '12px';
-    eye1.style.left = '12px';
-    eye1.style.width = '6px';
-    eye1.style.height = '6px';
-    eye1.style.background = '#000';
-    eye1.style.borderRadius = '50%';
-    player.appendChild(eye1);
-
-    const eye2 = document.createElement('div');
-    eye2.style.position = 'absolute';
-    eye2.style.top = '12px';
-    eye2.style.right = '12px';
-    eye2.style.width = '6px';
-    eye2.style.height = '6px';
-    eye2.style.background = '#000';
-    eye2.style.borderRadius = '50%';
-    player.appendChild(eye2);
+    player.style.width = '125px';
+    player.style.height = '125px';
+    player.style.objectFit = 'contain';
 
     gameZone.appendChild(player);
 
@@ -206,16 +201,14 @@ function updateTrashOverlay() {
     trashOverlay.trashContainer.innerHTML = '';
     trashGame.trash.forEach(item => {
         if (!item.caught) {
-            const trashEl = document.createElement('div');
+            const trashEl = document.createElement('img');
+            trashEl.src = getImagePath('basura.png');
             trashEl.style.position = 'absolute';
             trashEl.style.left = (item.lane * LANE_WIDTH + LANE_WIDTH / 2 - 15) + 'px';
             trashEl.style.top = item.y + 'px';
-            trashEl.style.width = '30px';
-            trashEl.style.height = '30px';
-            trashEl.style.background = '#a8a8a8';
-            trashEl.style.border = '2px solid #888';
-            trashEl.style.borderRadius = '4px';
-            trashEl.style.boxShadow = '0 2px 6px rgba(0,0,0,0.3)';
+            trashEl.style.width = '75px';
+            trashEl.style.height = '75px';
+            trashEl.style.objectFit = 'contain';
             trashOverlay.trashContainer.appendChild(trashEl);
         }
     });

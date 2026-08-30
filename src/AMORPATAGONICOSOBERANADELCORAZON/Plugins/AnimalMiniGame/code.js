@@ -10,6 +10,31 @@ const GAME_HEIGHT = 390;
 let playerCrashed = false;
 let animalRewardTargetVariableId = null;
 
+function getImagePath(filename) {
+    const urlParams = new URLSearchParams(window.location.search);
+    let projectPath = urlParams.get('project');
+    
+    if (projectPath) {
+        // 1. Cambiamos las barras de Windows a barras de URL
+        projectPath = projectPath.replace(/\\/g, '/');
+        
+        // 2. Por seguridad, quitamos la barra final si la tiene
+        if (projectPath.endsWith('/')) {
+            projectPath = projectPath.slice(0, -1);
+        }
+        
+        // 3. Cortamos la última carpeta (AMORPATAGONICOSOBERANADELCORAZON) 
+        // para quedarnos exactamente en la carpeta 'src'
+        const srcPath = projectPath.substring(0, projectPath.lastIndexOf('/'));
+        
+        // 4. Armamos la ruta final hacia los assets
+        return 'file:///' + srcPath + '/assets/' + filename;
+    } else {
+        // Si el juego ya está exportado/compilado
+        return '../assets/' + filename;
+    }
+}
+
 function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
 }
@@ -58,7 +83,9 @@ function ensureAnimalOverlay() {
     gameZone.style.position = 'relative';
     gameZone.style.width = GAME_WIDTH + 'px';
     gameZone.style.height = GAME_HEIGHT + 'px';
-    gameZone.style.background = 'linear-gradient(90deg, #87ceeb 0%, #4fa3d1 100%)';
+    gameZone.style.backgroundImage = `url('${getImagePath('backgroundAnimalMiniGame.jpg')}')`;
+    gameZone.style.backgroundSize = 'cover';
+    gameZone.style.backgroundPosition = 'center';
     gameZone.style.border = '2px solid rgba(255,255,255,0.25)';
     gameZone.style.borderRadius = '12px';
     gameZone.style.overflow = 'hidden';
@@ -77,37 +104,14 @@ function ensureAnimalOverlay() {
     }
 
     // Player car - positioned at the left side of middle lane
-    const player = document.createElement('div');
+    const player = document.createElement('img');
+    player.src = getImagePath('auto.png');
     player.style.position = 'absolute';
     player.style.left = '30px';
     player.style.top = LANE_HEIGHT + 'px';
-    player.style.width = '50px';
-    player.style.height = '40px';
-    player.style.background = '#ff6b6b';
-    player.style.borderRadius = '8px';
-    player.style.border = '2px solid #cc5555';
-    player.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
-    
-    // Simple car windows
-    const window1 = document.createElement('div');
-    window1.style.position = 'absolute';
-    window1.style.top = '5px';
-    window1.style.left = '8px';
-    window1.style.width = '14px';
-    window1.style.height = '12px';
-    window1.style.background = '#87ceeb';
-    window1.style.border = '1px solid #333';
-    player.appendChild(window1);
-
-    const window2 = document.createElement('div');
-    window2.style.position = 'absolute';
-    window2.style.top = '5px';
-    window2.style.right = '8px';
-    window2.style.width = '14px';
-    window2.style.height = '12px';
-    window2.style.background = '#87ceeb';
-    window2.style.border = '1px solid #333';
-    player.appendChild(window2);
+    player.style.width = '120px';
+    player.style.height = '100px';
+    player.style.objectFit = 'contain';
 
     gameZone.appendChild(player);
 
@@ -197,16 +201,14 @@ function updateAnimalOverlay() {
     animalOverlay.animalContainer.innerHTML = '';
     animalGame.animals.forEach(item => {
         if (!item.caught) {
-            const animalEl = document.createElement('div');
+            const animalEl = document.createElement('img');
+            animalEl.src = getImagePath('senial.gif');
             animalEl.style.position = 'absolute';
             animalEl.style.left = item.x + 'px';
             animalEl.style.top = (item.lane * LANE_HEIGHT + LANE_HEIGHT / 2 - 20) + 'px';
-            animalEl.style.width = '35px';
-            animalEl.style.height = '35px';
-            animalEl.style.background = '#8b6f47';
-            animalEl.style.border = '2px solid #6b5537';
-            animalEl.style.borderRadius = '4px';
-            animalEl.style.boxShadow = '0 2px 6px rgba(0,0,0,0.3)';
+            animalEl.style.width = '50px';
+            animalEl.style.height = '43px';
+            animalEl.style.objectFit = 'contain';
             animalOverlay.animalContainer.appendChild(animalEl);
         }
     });
@@ -239,7 +241,7 @@ function updateAnimalGame() {
     animalGame.playerY = animalGame.playerLane * LANE_HEIGHT + (LANE_HEIGHT / 2);
 
     // Spawn new animal items randomly
-    if (Math.random() < 0.05 && animalGame.animals.length < 6) {
+    if (Math.random() < 0.03 && animalGame.animals.length < 6) {
         const randomLane = Math.floor(Math.random() * 3);
         animalGame.animals.push(createAnimalItem(randomLane, Date.now()));
     }
